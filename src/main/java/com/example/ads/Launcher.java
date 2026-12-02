@@ -1,9 +1,11 @@
 package com.example.ads;
 
-import javafx.application.Application;
-
+/**
+ * Ponto de entrada não-modular. Execute ESTA classe a partir do IntelliJ:
+ * evita o erro "JavaFX runtime components are missing".
+ */
 public class Launcher {
     public static void main(String[] args) {
-        Application.launch(HelloApplication.class, args);
+        HelloApplication.main(args);
     }
 }
