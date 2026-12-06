@@ -41,7 +41,7 @@ public class RulesTab extends Tab implements Refreshable {
                 new Label("Fim máximo em min. (R6):"), latest, save);
         form.setAlignment(Pos.CENTER_LEFT);
 
-        Label note = new Label("Os valores de R6 são minutos desde as 00:00 (480 = 08:00, 1200 = 20:00). "
+        Label note = new Label("Os valores de R6 são minutos desde as 00:00 (480 = 08:00, 1350 = 22:30). "
                 + "Depois de alterar uma regra, execute novamente o script 02_violations.cypher para recalcular as violações.");
         note.setWrapText(true);
 

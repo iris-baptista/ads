@@ -7,6 +7,7 @@ import org.neo4j.driver.Record;
 import org.neo4j.driver.Result;
 import org.neo4j.driver.Session;
 import org.neo4j.driver.SessionConfig;
+import org.neo4j.driver.summary.SummaryCounters;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -68,6 +69,55 @@ public class Neo4jService implements AutoCloseable {
 
     private List<Map<String, Object>> query(String cypher) {
         return query(cypher, Map.of());
+    }
+
+    // ------------------------------------------------------------------ consola (Cypher livre)
+
+    /** Resultado de uma instrução executada na consola: linhas (limitadas) e resumo das alterações. */
+    public record ExecResult(List<Map<String, Object>> rows, boolean truncated, String counters) {}
+
+    /**
+     * Executa uma única instrução Cypher escrita/editada pelo utilizador. Devolve no máximo maxRows linhas
+     * e um resumo (nós/relações criados ou apagados, propriedades alteradas).
+     */
+    public ExecResult execute(String cypher, int maxRows) {
+        if (driver == null) {
+            throw new IllegalStateException("Sem ligação à base de dados.");
+        }
+        try (Session session = driver.session(SessionConfig.forDatabase(database))) {
+            Result result = session.run(cypher);
+            List<Map<String, Object>> rows = new ArrayList<>();
+            boolean truncated = false;
+            while (result.hasNext()) {
+                Record record = result.next();
+                if (rows.size() >= maxRows) {
+                    truncated = true;
+                    continue; // consome o resto para que a escrita termine e o resumo fique completo
+                }
+                Map<String, Object> row = new LinkedHashMap<>();
+                for (String key : record.keys()) {
+                    row.put(key, record.get(key).asObject());
+                }
+                rows.add(row);
+            }
+            SummaryCounters c = result.consume().counters();
+            return new ExecResult(rows, truncated, describe(c));
+        }
+    }
+
+    private static String describe(SummaryCounters c) {
+        if (!c.containsUpdates()) {
+            return "sem alterações";
+        }
+        List<String> parts = new ArrayList<>();
+        if (c.nodesCreated() > 0) parts.add(c.nodesCreated() + " nós criados");
+        if (c.nodesDeleted() > 0) parts.add(c.nodesDeleted() + " nós apagados");
+        if (c.relationshipsCreated() > 0) parts.add(c.relationshipsCreated() + " relações criadas");
+        if (c.relationshipsDeleted() > 0) parts.add(c.relationshipsDeleted() + " relações apagadas");
+        if (c.propertiesSet() > 0) parts.add(c.propertiesSet() + " propriedades definidas");
+        if (c.labelsAdded() > 0) parts.add(c.labelsAdded() + " etiquetas adicionadas");
+        if (c.indexesAdded() > 0 || c.constraintsAdded() > 0) parts.add("esquema alterado");
+        return parts.isEmpty() ? "alterações aplicadas" : String.join(", ", parts);
     }
 
     // ------------------------------------------------------------------ geral

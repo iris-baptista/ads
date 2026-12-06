@@ -17,7 +17,7 @@ import javafx.stage.Stage;
 import java.util.List;
 import java.util.Map;
 
-/** Janela principal: ligação ao Neo4j e cinco separadores (violações, regras, salas, pedidos e métricas). */
+/** Janela principal: ligação ao Neo4j e seis separadores (violações, regras, salas, pedidos, métricas e consola Cypher). */
 public class HelloApplication extends Application {
 
     private final Neo4jService service = new Neo4jService();
@@ -41,7 +41,8 @@ public class HelloApplication extends Application {
         top.setPadding(new Insets(10));
 
         List<Tab> tabList = List.of(new ViolationsTab(service), new RulesTab(service),
-                new AllocationTab(service), new RequestsTab(service), new MetricsTab(service));
+                new AllocationTab(service), new RequestsTab(service), new MetricsTab(service),
+                new ConsoleTab(service, getHostServices()));
         TabPane tabs = new TabPane();
         tabs.getTabs().addAll(tabList);
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
