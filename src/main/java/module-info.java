@@ -8,6 +8,8 @@ module com.example.ads {
     requires org.kordamp.ikonli.javafx;
     requires eu.hansolo.tilesfx;
 
+    requires org.neo4j.driver;
+
     opens com.example.ads to javafx.fxml;
     exports com.example.ads;
 }
