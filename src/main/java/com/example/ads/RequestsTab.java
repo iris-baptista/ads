@@ -1,5 +1,6 @@
 package com.example.ads;
 
+import atlantafx.base.theme.Styles;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -84,7 +85,7 @@ public class RequestsTab extends Tab implements Refreshable {
             return new Created(service.requests(), id);
         }, r -> {
             DataTable.fill(table, r.requests());
-            show("Pedido " + r.id() + " criado (estado OPEN).", false);
+            show("Pedido " + r.id() + " criado (estado OPEN).", Styles.SUCCESS);
             reason.clear();
         }, Ui::error);
     }
@@ -122,14 +123,14 @@ public class RequestsTab extends Tab implements Refreshable {
         }, r -> {
             DataTable.fill(table, r.requests());
             if (r.check().isEmpty()) {
-                show("Pedido " + id + " aprovado.", false);
+                show("Pedido " + id + " aprovado.", Styles.SUCCESS);
                 return;
             }
             Map<String, Object> c = r.check().get(0);
             boolean ok = Boolean.TRUE.equals(c.get("capacityOk")) && Long.valueOf(0).equals(c.get("clashingLessons"));
             show("Pedido " + id + " aprovado. Aula " + c.get("lesson") + " na sala " + c.get("room")
                     + ": capacidade " + (Boolean.TRUE.equals(c.get("capacityOk")) ? "suficiente" : "INSUFICIENTE")
-                    + "; aulas em conflito: " + c.get("clashingLessons") + ".", !ok);
+                    + "; aulas em conflito: " + c.get("clashingLessons") + ".", ok ? Styles.SUCCESS : Styles.DANGER);
         }, Ui::error);
     }
 
@@ -146,12 +147,15 @@ public class RequestsTab extends Tab implements Refreshable {
             return service.requests();
         }, rows -> {
             DataTable.fill(table, rows);
-            show("Pedido " + id + " rejeitado. O horário não foi alterado.", false);
+            show("Pedido " + id + " rejeitado. O horário não foi alterado.", Styles.WARNING);
         }, Ui::error);
     }
 
-    private void show(String text, boolean warning) {
+    private void show(String text, String style) {
         result.setText(text);
-        result.setStyle(warning ? "-fx-text-fill: #b00020;" : "-fx-text-fill: #1b7f3b;");
+        result.getStyleClass().removeAll(Styles.SUCCESS, Styles.DANGER, Styles.WARNING, Styles.TEXT_MUTED);
+        if (style != null) {
+            result.getStyleClass().add(style);
+        }
     }
 }

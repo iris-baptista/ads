@@ -1,0 +1,45 @@
+.root {
+    -fx-font-size: 12px;
+}
+
+.top-bar {
+    -fx-background-color: #0d28c2;
+}
+
+.top-bar .label {
+    -fx-text-fill: white;
+}
+
+/* Strip behind the tabs */
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: #262a35;
+}
+
+/* Unselected tabs */
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: #99abb4;
+}
+
+/* Hover and selected */
+.tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: #313644;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: #313644;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+/* Blue line under the selected tab */
+.root .tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent #3b5bff transparent;
+    -fx-border-width: 0 0 3 0;
+}

@@ -10,6 +10,9 @@ module com.example.ads {
 
     requires org.neo4j.driver;
 
+    requires atlantafx.base;
+    requires org.kordamp.ikonli.materialdesign2;
+
     opens com.example.ads to javafx.fxml;
     exports com.example.ads;
 }
