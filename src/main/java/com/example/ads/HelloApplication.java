@@ -1,5 +1,6 @@
 package com.example.ads;
 
+import atlantafx.base.theme.PrimerLight;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -13,9 +14,11 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
+import javafx.scene.image.Image;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** Janela principal: ligação ao Neo4j e seis separadores (violações, regras, salas, pedidos, métricas e consola Cypher). */
 public class HelloApplication extends Application {
@@ -24,6 +27,7 @@ public class HelloApplication extends Application {
 
     @Override
     public void start(Stage stage) {
+        Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
         TextField uri = new TextField("neo4j://127.0.0.1:7687");
         uri.setPrefColumnCount(18);
         TextField user = new TextField("neo4j");
@@ -80,6 +84,8 @@ public class HelloApplication extends Application {
         BorderPane root = new BorderPane(tabs);
         root.setTop(top);
         stage.setTitle("ISCTE – Gestão de Horários");
+        stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("icon-256.png"))));
+        Ui.setIcons(stage.getIcons());
         stage.setScene(new Scene(root, 1180, 740));
         stage.setOnCloseRequest(e -> service.close());
         stage.show();
