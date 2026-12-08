@@ -130,7 +130,7 @@ public class ConsoleTab extends Tab {
         right.setOrientation(Orientation.VERTICAL);
         right.setDividerPositions(0.45);
         SplitPane main = new SplitPane(menuScroll, right);
-        main.setDividerPositions(0.28);
+        main.setDividerPositions(0.40);
         BorderPane root = new BorderPane(main);
         root.setPadding(new Insets(6));
         setContent(root);

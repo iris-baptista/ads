@@ -1,20 +1,17 @@
 package com.example.ads;
 
+import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.PasswordField;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.stage.Stage;
 import javafx.scene.image.Image;
+import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
 import java.util.Map;
@@ -38,11 +35,15 @@ public class HelloApplication extends Application {
         database.setPrefColumnCount(8);
         Button connect = new Button("Ligar");
         Label status = new Label("Sem ligação");
+        ToggleButton dark = new ToggleButton("Modo Escuro", new FontIcon("mdi2w-weather-night"));
+        dark.setOnAction(e -> Application.setUserAgentStylesheet(
+                (dark.isSelected() ? new PrimerDark() : new PrimerLight()).getUserAgentStylesheet()));
 
         HBox top = new HBox(8, new Label("URI:"), uri, new Label("Utilizador:"), user,
-                new Label("Palavra-passe:"), password, new Label("Base de dados:"), database, connect, status);
+                new Label("Palavra-passe:"), password, new Label("Base de dados:"), database, connect, status, dark);
         top.setAlignment(Pos.CENTER_LEFT);
         top.setPadding(new Insets(10));
+        top.getStyleClass().add("top-bar");
 
         List<Tab> tabList = List.of(new ViolationsTab(service), new RulesTab(service),
                 new AllocationTab(service), new RequestsTab(service), new MetricsTab(service),
@@ -86,7 +87,9 @@ public class HelloApplication extends Application {
         stage.setTitle("ISCTE – Gestão de Horários");
         stage.getIcons().add(new Image(Objects.requireNonNull(getClass().getResourceAsStream("icon-256.png"))));
         Ui.setIcons(stage.getIcons());
-        stage.setScene(new Scene(root, 1180, 740));
+        Scene scene = new Scene(root, 1180, 740);
+        scene.getStylesheets().add(HelloApplication.class.getResource("style.css").toExternalForm());
+        stage.setScene(scene);
         stage.setOnCloseRequest(e -> service.close());
         stage.show();
     }
