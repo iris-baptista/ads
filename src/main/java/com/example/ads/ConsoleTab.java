@@ -10,6 +10,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
@@ -50,6 +51,10 @@ public class ConsoleTab extends Tab {
     private final TextField browserUrl = new TextField("http://localhost:7474");
     private final TextArea editor = new TextArea();
     private final TableView<Map<String, Object>> table = DataTable.create();
+    private final GraphView graphView = new GraphView();
+    private final Tab tableTab = new Tab("Tabela");
+    private final Tab graphTab = new Tab("Grafo");
+    private final TabPane results = new TabPane(tableTab, graphTab);
     private final Label status = new Label("Escolha uma consulta à esquerda, edite-a se quiser e carregue em Executar.");
     private final ComboBox<String> history = new ComboBox<>();
     private final Button run = new Button("Executar (Ctrl+Enter)");
@@ -106,7 +111,7 @@ public class ConsoleTab extends Tab {
         clear.setOnAction(e -> editor.clear());
         Button copy = new Button("Copiar");
         copy.setOnAction(e -> copyToClipboard(editor.getText()));
-        Button open = new Button("Abrir no Neo4j Browser");
+        Button open = new Button("Abrir no visualizador do Neo4j");
         open.setOnAction(e -> openBrowser());
         browserUrl.setPrefColumnCount(16);
         history.setPromptText("Histórico");
@@ -122,8 +127,13 @@ public class ConsoleTab extends Tab {
 
         VBox top = new VBox(4, editor, actions);
         VBox.setVgrow(editor, Priority.ALWAYS);
-        VBox bottom = new VBox(4, table, status);
-        VBox.setVgrow(table, Priority.ALWAYS);
+        tableTab.setContent(table);
+        tableTab.setClosable(false);
+        graphTab.setContent(graphView);
+        graphTab.setClosable(false);
+        graphView.setOnSelect(n -> status.setText("Nó " + n.labels() + " " + n.props().replace("\n", " | ")));
+        VBox bottom = new VBox(4, results, status);
+        VBox.setVgrow(results, Priority.ALWAYS);
         status.setWrapText(true);
 
         SplitPane right = new SplitPane(top, bottom);
@@ -175,8 +185,13 @@ public class ConsoleTab extends Tab {
             List<String> counters = (List<String>) out[1];
             Neo4jService.ExecResult last = (Neo4jService.ExecResult) out[0];
             DataTable.fill(table, last.rows());
+            Neo4jService.GraphData graph = last.graph();
+            graphView.setGraph(graph);
+            results.getSelectionModel().select(graph.isEmpty() ? tableTab : graphTab);
             long ms = (System.nanoTime() - start) / 1_000_000;
-            status.setText(last.rows().size() + " linha(s)" + (last.truncated() ? " (limitado a " + MAX_ROWS + ")" : "")
+            status.setText((graph.isEmpty() ? "" : "Grafo: " + graph.nodes().size() + " nós, " + graph.edges().size()
+                    + " relações (clique num nó para ver as propriedades; duplo clique reajusta). ")
+                    + last.rows().size() + " linha(s)" + (last.truncated() ? " (limitado a " + MAX_ROWS + ")" : "")
                     + " na última instrução; alterações: " + String.join(" | ", counters) + "; " + ms + " ms.");
             remember(text);
             run.setDisable(false);
@@ -196,25 +211,46 @@ public class ConsoleTab extends Tab {
     }
 
     /**
-     * Abre o Neo4j Browser no navegador do sistema com a consulta (a 1.ª instrução do editor) já preenchida;
-     * é preciso carregar no botão de execução do Browser. Se o URL ficar demasiado longo, abre-se o Browser
-     * vazio e a consulta fica na área de transferência para colar.
+     * Envia a primeira instrução do editor para o visualizador do Neo4j. A consulta é sempre copiada para a
+     * área de transferência. Se o Neo4j Browser clássico responder no endereço indicado, abre-se no navegador
+     * com a consulta preenchida (?cmd=edit&arg=). No Neo4j Desktop 2.x esse endereço normalmente não existe:
+     * o visualizador é a ferramenta Query, onde basta colar a consulta (Ctrl+V) e executar.
      */
     private void openBrowser() {
         List<String> statements = QueryTemplates.split(editor.getText());
+        if (statements.isEmpty()) {
+            status.setText("Escreva ou carregue primeiro uma consulta.");
+            return;
+        }
+        String query = statements.get(0);
+        copyToClipboard(query);
         String base = browserUrl.getText().trim().replaceAll("/+$", "");
-        String query = statements.isEmpty() ? "" : statements.get(0);
         String encoded = URLEncoder.encode(query, StandardCharsets.UTF_8).replace("+", "%20");
-        String url = base + "/browser/";
-        if (!query.isEmpty() && (base + "/browser/?cmd=edit&arg=" + encoded).length() <= MAX_URL) {
-            url = base + "/browser/?cmd=edit&arg=" + encoded;
+        String url = base + "/browser/?cmd=edit&arg=" + encoded;
+        if (reachable(base) && url.length() <= MAX_URL) {
+            hostServices.showDocument(url);
             status.setText("Neo4j Browser aberto com a consulta preenchida; carregue em ▶ para a correr.");
         } else {
-            copyToClipboard(query);
-            status.setText(query.isEmpty() ? "Neo4j Browser aberto."
-                    : "Consulta demasiado longa para o URL: copiada para a área de transferência, cole-a no Browser.");
+            status.setText("Consulta copiada. No Neo4j Desktop abra a instância → Connect → Query, "
+                    + "cole (Ctrl+V) e execute; os caminhos e relações devolvidos aparecem como grafo.");
+            Ui.info("Consulta copiada para a área de transferência.\n\nNo Neo4j Desktop: instância → Connect → Query, "
+                    + "cole a consulta (Ctrl+V) e carregue em executar. O grafo é desenhado quando a consulta devolve "
+                    + "caminhos ou relações (grupo \"Visualização (grafo)\").");
         }
-        hostServices.showDocument(url);
+    }
+
+    /** Verifica se há algo a responder no servidor e porta do endereço (500 ms). */
+    private static boolean reachable(String base) {
+        try {
+            java.net.URI uri = java.net.URI.create(base);
+            int port = uri.getPort() > 0 ? uri.getPort() : ("https".equals(uri.getScheme()) ? 443 : 80);
+            try (java.net.Socket socket = new java.net.Socket()) {
+                socket.connect(new java.net.InetSocketAddress(uri.getHost(), port), 500);
+                return true;
+            }
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static void copyToClipboard(String text) {

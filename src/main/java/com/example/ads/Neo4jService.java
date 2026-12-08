@@ -8,6 +8,9 @@ import org.neo4j.driver.Result;
 import org.neo4j.driver.Session;
 import org.neo4j.driver.SessionConfig;
 import org.neo4j.driver.summary.SummaryCounters;
+import org.neo4j.driver.types.Node;
+import org.neo4j.driver.types.Path;
+import org.neo4j.driver.types.Relationship;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Acesso ao Neo4j. Todas as consultas usam parâmetros ($nome), nunca concatenação de texto.
@@ -74,7 +78,20 @@ public class Neo4jService implements AutoCloseable {
     // ------------------------------------------------------------------ consola (Cypher livre)
 
     /** Resultado de uma instrução executada na consola: linhas (limitadas) e resumo das alterações. */
-    public record ExecResult(List<Map<String, Object>> rows, boolean truncated, String counters) {}
+    public record ExecResult(List<Map<String, Object>> rows, boolean truncated, String counters, GraphData graph) {}
+
+    /** Nó, relação e conjunto de grafo extraídos do resultado de uma consulta (para o separador Grafo). */
+    public record GNode(String id, List<String> labels, String caption, String props) {}
+
+    public record GEdge(String from, String to, String type) {}
+
+    public record GraphData(List<GNode> nodes, List<GEdge> edges) {
+        public boolean isEmpty() {
+            return nodes.isEmpty();
+        }
+    }
+
+    private static final int MAX_GRAPH_NODES = 300;
 
     /**
      * Executa uma única instrução Cypher escrita/editada pelo utilizador. Devolve no máximo maxRows linhas
@@ -88,6 +105,8 @@ public class Neo4jService implements AutoCloseable {
             Result result = session.run(cypher);
             List<Map<String, Object>> rows = new ArrayList<>();
             boolean truncated = false;
+            Map<String, GNode> gNodes = new LinkedHashMap<>();
+            Map<String, GEdge> gEdges = new LinkedHashMap<>();
             while (result.hasNext()) {
                 Record record = result.next();
                 if (rows.size() >= maxRows) {
@@ -96,12 +115,73 @@ public class Neo4jService implements AutoCloseable {
                 }
                 Map<String, Object> row = new LinkedHashMap<>();
                 for (String key : record.keys()) {
-                    row.put(key, record.get(key).asObject());
+                    Object value = record.get(key).asObject();
+                    row.put(key, value);
+                    collectGraph(value, gNodes, gEdges);
                 }
                 rows.add(row);
             }
             SummaryCounters c = result.consume().counters();
-            return new ExecResult(rows, truncated, describe(c));
+            return new ExecResult(rows, truncated, describe(c),
+                    new GraphData(new ArrayList<>(gNodes.values()), new ArrayList<>(gEdges.values())));
+        }
+    }
+
+    /** Recolhe nós, relações e caminhos de um valor devolvido pela consulta (incluindo listas e mapas). */
+    private static void collectGraph(Object value, Map<String, GNode> nodes, Map<String, GEdge> edges) {
+        if (value instanceof Node n) {
+            putNode(n, nodes);
+        } else if (value instanceof Relationship r) {
+            putEdge(r, nodes, edges);
+        } else if (value instanceof Path p) {
+            for (Node n : p.nodes()) {
+                putNode(n, nodes);
+            }
+            for (Relationship r : p.relationships()) {
+                putEdge(r, nodes, edges);
+            }
+        } else if (value instanceof List<?> list) {
+            for (Object o : list) {
+                collectGraph(o, nodes, edges);
+            }
+        } else if (value instanceof Map<?, ?> map) {
+            for (Object o : map.values()) {
+                collectGraph(o, nodes, edges);
+            }
+        }
+    }
+
+    private static void putNode(Node n, Map<String, GNode> nodes) {
+        GNode existing = nodes.get(n.elementId());
+        if ((existing == null && nodes.size() >= MAX_GRAPH_NODES)) {
+            return;
+        }
+        List<String> labels = new ArrayList<>();
+        n.labels().forEach(labels::add);
+        Map<String, Object> props = n.asMap();
+        String caption = null;
+        for (String key : new String[] {"name", "id", "code", "description", "detail", "title"}) {
+            if (props.get(key) != null) {
+                caption = String.valueOf(props.get(key));
+                break;
+            }
+        }
+        if (caption == null) {
+            caption = props.isEmpty() ? (labels.isEmpty() ? "?" : labels.get(0)) : String.valueOf(props.values().iterator().next());
+        }
+        String text = props.entrySet().stream().map(e -> e.getKey() + ": " + e.getValue()).collect(Collectors.joining("\n"));
+        nodes.put(n.elementId(), new GNode(n.elementId(), labels, caption, text));
+    }
+
+    private static void putEdge(Relationship r, Map<String, GNode> nodes, Map<String, GEdge> edges) {
+        String from = r.startNodeElementId();
+        String to = r.endNodeElementId();
+        if (nodes.size() < MAX_GRAPH_NODES) {
+            nodes.putIfAbsent(from, new GNode(from, List.of(), "?", ""));
+            nodes.putIfAbsent(to, new GNode(to, List.of(), "?", ""));
+        }
+        if (nodes.containsKey(from) && nodes.containsKey(to)) {
+            edges.put(r.elementId(), new GEdge(from, to, r.type()));
         }
     }
 
