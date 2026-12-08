@@ -25,7 +25,7 @@ public class RulesTab extends Tab implements Refreshable {
     private final TextField latest = new TextField();
 
     public RulesTab(Neo4jService service) {
-        super("Regras (item 2)");
+        super("Regras");
         this.service = service;
         setClosable(false);
 

@@ -28,7 +28,7 @@ public class ViolationsTab extends Tab implements Refreshable {
     private final Label detailsTitle = new Label(HINT);
 
     public ViolationsTab(Neo4jService service) {
-        super("Violações (item 2)");
+        super("Violações");
         this.service = service;
         setClosable(false);
 

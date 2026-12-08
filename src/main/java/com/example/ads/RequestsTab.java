@@ -32,7 +32,7 @@ public class RequestsTab extends Tab implements Refreshable {
     private final Label result = new Label();
 
     public RequestsTab(Neo4jService service) {
-        super("Pedidos de mudança (item 7)");
+        super("Pedidos de mudança");
         this.service = service;
         setClosable(false);
 

@@ -28,7 +28,7 @@ public class AllocationTab extends Tab implements Refreshable {
     private final TableView<Map<String, Object>> suggestions = DataTable.create();
 
     public AllocationTab(Neo4jService service) {
-        super("Atribuição de salas (item 4)");
+        super("Atribuição de salas");
         this.service = service;
         setClosable(false);
 
