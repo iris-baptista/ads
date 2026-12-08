@@ -42,6 +42,7 @@ public class GraphView extends Pane {
     private double lastX;
     private double lastY;
     private Consumer<Neo4jService.GNode> onSelect = n -> { };
+    private boolean dark;
 
     public GraphView() {
         getChildren().add(canvas);
@@ -222,10 +223,10 @@ public class GraphView extends Pane {
 
     private void draw() {
         GraphicsContext g = canvas.getGraphicsContext2D();
-        g.setFill(Color.web("#F4F6F8"));
+        g.setFill(bg());
         g.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
         if (nodes.isEmpty()) {
-            g.setFill(Color.GRAY);
+            g.setFill(dark ? Color.web("#9da7b3") : Color.GRAY);
             g.setFont(Font.font(13));
             g.setTextAlign(TextAlignment.CENTER);
             g.fillText("A consulta não devolveu nós, relações nem caminhos.", canvas.getWidth() / 2, canvas.getHeight() / 2);
@@ -243,8 +244,8 @@ public class GraphView extends Pane {
             if (a == null || b == null) {
                 continue;
             }
-            g.setStroke(Color.web("#888888"));
-            g.setFill(Color.web("#555555"));
+            g.setStroke(edge());
+            g.setFill(edgeLabel());
             if (a.equals(b)) {
                 g.strokeOval(x[a] + RADIUS * 0.3, y[a] - RADIUS * 2.2, RADIUS * 1.4, RADIUS * 1.6);
                 g.fillText(e.type(), x[a] + RADIUS, y[a] - RADIUS * 2.4);
@@ -266,9 +267,9 @@ public class GraphView extends Pane {
             Neo4jService.GNode n = nodes.get(i);
             g.setFill(colors.getOrDefault(labelOf(n), Color.LIGHTGRAY));
             g.fillOval(x[i] - RADIUS, y[i] - RADIUS, 2 * RADIUS, 2 * RADIUS);
-            g.setStroke(Color.web("#444444"));
+            g.setStroke(outline());
             g.strokeOval(x[i] - RADIUS, y[i] - RADIUS, 2 * RADIUS, 2 * RADIUS);
-            g.setFill(Color.BLACK);
+            g.setFill(text());
             String caption = n.caption().length() > 14 ? n.caption().substring(0, 13) + "…" : n.caption();
             g.fillText(caption, x[i], y[i] + 3);
         }
@@ -280,9 +281,18 @@ public class GraphView extends Pane {
         for (Map.Entry<String, Color> c : colors.entrySet()) {
             g.setFill(c.getValue());
             g.fillOval(10, ly, 12, 12);
-            g.setFill(Color.BLACK);
+            g.setFill(text());
             g.fillText(c.getKey(), 28, ly + 10);
             ly += 18;
         }
     }
+    public void setDark(boolean dark) {
+        this.dark = dark;
+        draw();
+    }
+    private Color bg()        { return dark ? Color.web("#0d1117") : Color.web("#F4F6F8"); }
+    private Color text()      { return dark ? Color.web("#e6edf3") : Color.BLACK; }
+    private Color edge()      { return dark ? Color.web("#8b949e") : Color.web("#888888"); }
+    private Color edgeLabel() { return dark ? Color.web("#9da7b3") : Color.web("#555555"); }
+    private Color outline()   { return dark ? Color.web("#0d1117") : Color.web("#444444"); }
 }

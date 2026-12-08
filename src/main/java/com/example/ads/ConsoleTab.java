@@ -65,6 +65,7 @@ public class ConsoleTab extends Tab {
         this.hostServices = hostServices;
         setClosable(false);
 
+        results.getStyleClass().add("result-tabs");
         version.setPrefColumnCount(5);
         rule.setPrefColumnCount(5);
         lesson.setPrefColumnCount(8);
@@ -257,5 +258,8 @@ public class ConsoleTab extends Tab {
         ClipboardContent content = new ClipboardContent();
         content.putString(text);
         Clipboard.getSystemClipboard().setContent(content);
+    }
+    public void applyTheme(boolean dark) {
+        graphView.setDark(dark);
     }
 }

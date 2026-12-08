@@ -43,3 +43,39 @@
     -fx-border-color: transparent transparent #3b5bff transparent;
     -fx-border-width: 0 0 3 0;
 }
+
+/* Tabela / Grafo: small, flat tabs */
+.root .tab-pane.result-tabs {
+    -fx-tab-min-height: 26;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 2 12 2 12;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -color-fg-muted;
+    -fx-font-weight: normal;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: -color-bg-subtle;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent #0d28c2 transparent;
+}
+
+.root .tab-pane.result-tabs > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: -color-fg-default;
+    -fx-font-weight: bold;
+}

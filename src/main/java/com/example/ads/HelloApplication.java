@@ -36,8 +36,6 @@ public class HelloApplication extends Application {
         Button connect = new Button("Ligar");
         Label status = new Label("Sem ligação");
         ToggleButton dark = new ToggleButton("Modo Escuro", new FontIcon("mdi2w-weather-night"));
-        dark.setOnAction(e -> Application.setUserAgentStylesheet(
-                (dark.isSelected() ? new PrimerDark() : new PrimerLight()).getUserAgentStylesheet()));
 
         HBox top = new HBox(8, new Label("URI:"), uri, new Label("Utilizador:"), user,
                 new Label("Palavra-passe:"), password, new Label("Base de dados:"), database, connect, status, dark);
@@ -45,9 +43,15 @@ public class HelloApplication extends Application {
         top.setPadding(new Insets(10));
         top.getStyleClass().add("top-bar");
 
+        ConsoleTab console = new ConsoleTab(service, getHostServices());
+        dark.setOnAction(e -> {
+            Application.setUserAgentStylesheet(
+                    (dark.isSelected() ? new PrimerDark() : new PrimerLight()).getUserAgentStylesheet());
+            console.applyTheme(dark.isSelected());
+        });
         List<Tab> tabList = List.of(new ViolationsTab(service), new RulesTab(service),
                 new AllocationTab(service), new RequestsTab(service), new MetricsTab(service),
-                new ConsoleTab(service, getHostServices()));
+                console);
         TabPane tabs = new TabPane();
         tabs.getTabs().addAll(tabList);
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
