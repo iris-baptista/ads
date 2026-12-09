@@ -103,16 +103,59 @@ public class RequestsTab extends Tab implements Refreshable {
         return row;
     }
 
+    /**
+     * Aprovação com validação prévia: a sala proposta é verificada ANTES de alterar o horário.
+     * Capacidade insuficiente ou conflito de horário recusam a aprovação; a falta da característica
+     * pedida é apenas um aviso na janela de confirmação.
+     */
     private void approve() {
         Map<String, Object> row = selectedOpen();
         if (row == null) {
             return;
         }
         String id = String.valueOf(row.get("request"));
-        if (!Ui.confirm("Aprovar o pedido " + id + "?\nA aula " + row.get("lesson")
-                + " passará para a sala " + row.get("proposedRoom") + ".")) {
-            return;
-        }
+        Ui.run(() -> service.previewApproval(id), check -> {
+            if (check.isEmpty()) {
+                show("Não foi possível validar o pedido " + id + " (aula ou sala não encontrada).", Styles.DANGER);
+                Ui.info("Não foi possível validar o pedido " + id + ": a aula ou a sala proposta não foi encontrada.");
+                return;
+            }
+            Map<String, Object> c = check.get(0);
+            boolean capacityOk = Boolean.TRUE.equals(c.get("capacityOk"));
+            boolean featureOk = Boolean.TRUE.equals(c.get("featureOk"));
+            long clashes = c.get("clashingLessons") instanceof Number n ? n.longValue() : 0;
+
+            if (!capacityOk || clashes > 0) {
+                StringBuilder why = new StringBuilder();
+                if (!capacityOk) {
+                    why.append("capacidade insuficiente (").append(c.get("capacity")).append(" lugares para ")
+                            .append(c.get("enrolled")).append(" inscritos)");
+                }
+                if (clashes > 0) {
+                    if (why.length() > 0) {
+                        why.append("; ");
+                    }
+                    why.append(clashes).append(" aula(s) já ocupam a sala nesse horário");
+                }
+                String text = "Pedido " + id + " NÃO aprovado: " + why + ". O horário não foi alterado.";
+                show(text, Styles.DANGER);
+                Ui.info(text + "\nRejeite o pedido ou crie um novo com outra sala.");
+                return;
+            }
+
+            String question = "Aprovar o pedido " + id + "?\nA aula " + row.get("lesson")
+                    + " passará para a sala " + row.get("proposedRoom") + ".";
+            if (!featureOk) {
+                question += "\n\nAviso: a sala não tem a característica pedida para a aula ("
+                        + c.get("requestedFeature") + ").";
+            }
+            if (Ui.confirm(question)) {
+                doApprove(id);
+            }
+        }, Ui::error);
+    }
+
+    private void doApprove(String id) {
         Ui.run(() -> {
             List<Map<String, Object>> done = service.approveRequest(id);
             if (done.isEmpty()) {

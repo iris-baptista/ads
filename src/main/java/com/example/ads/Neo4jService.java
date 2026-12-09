@@ -355,6 +355,25 @@ public class Neo4jService implements AutoCloseable {
         return id;
     }
 
+    /**
+     * Verificação ANTES de aprovar um pedido: lotação da sala proposta, aulas em conflito nessa sala e data,
+     * e se a sala tem a característica pedida (esta última só é um aviso, por haver vocabulários diferentes).
+     */
+    public List<Map<String, Object>> previewApproval(String requestId) {
+        return query("""
+                MATCH (q:RoomChangeRequest {id: $id})-[:CONCERNS_LESSON]->(l:Lesson), (q)-[:PROPOSES_ROOM]->(r:Room)
+                MATCH (sh:Shift)-[:HAS_LESSON]->(l)
+                OPTIONAL MATCH (l)-[:REQUIRES_FEATURE]->(f:RoomFeature)
+                OPTIONAL MATCH (o:Lesson)-[:OCCURS_IN_ROOM]->(r)
+                WHERE o.id <> l.id AND o.date = l.date AND o.startMin < l.endMin AND l.startMin < o.endMin
+                WITH l, r, sh, f, count(DISTINCT o) AS clashes
+                RETURN l.id AS lesson, r.name AS room, sh.enrolled AS enrolled, r.capacityNormal AS capacity,
+                       (r.capacityNormal IS NOT NULL AND r.capacityNormal >= sh.enrolled) AS capacityOk,
+                       (f IS NULL OR EXISTS { (r)-[:HAS_FEATURE]->(f) }) AS featureOk,
+                       f.name AS requestedFeature, clashes AS clashingLessons
+                """, Map.of("id", requestId));
+    }
+
     /** Aprova o pedido: a aula passa para a sala proposta e a sala anterior fica guardada no pedido. */
     public List<Map<String, Object>> approveRequest(String id) {
         return query("""
